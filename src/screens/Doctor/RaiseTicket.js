@@ -260,14 +260,24 @@ const RaiseTicketContent = () => {
         contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* ONLY 5 Priority Cards - Exactly like web snippet */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-6 -mx-1">
-          <PriorityCard label="Critical" value={stats.critical} icon="alert-circle" iconColor="#B91C1C" bgColor="#FEF2F2" subtext="IMMEDIATE" />
-          <PriorityCard label="Urgent" value={stats.urgent} icon="time" iconColor="#EA580C" bgColor="#FFF7ED" subtext="SOON" />
-          <PriorityCard label="High" value={stats.high} icon="flash" iconColor="#CA8A04" bgColor="#FEFCE8" subtext="QUICK" />
-          <PriorityCard label="Normal" value={stats.normal} icon="document-text" iconColor="#2563EB" bgColor="#EFF6FF" subtext="STANDARD" />
-          <PriorityCard label="Low" value={stats.low} icon="checkmark-done" iconColor="#64748B" bgColor="#F8FAFC" subtext="BACKLOG" />
-        </ScrollView>
+        {/* Priority Cards - 2x2 Grid */}
+        <View className="flex-row flex-wrap justify-between gap-y-4 mb-6">
+          <View className="w-[48%]">
+            <PriorityCard label="Critical" value={stats.critical} icon="alert-circle" iconColor="#B91C1C" bgColor="#FEF2F2" subtext="IMMEDIATE" />
+          </View>
+          <View className="w-[48%]">
+            <PriorityCard label="Urgent" value={stats.urgent} icon="time" iconColor="#EA580C" bgColor="#FFF7ED" subtext="SOON" />
+          </View>
+          <View className="w-[48%]">
+            <PriorityCard label="High" value={stats.high} icon="flash" iconColor="#CA8A04" bgColor="#FEFCE8" subtext="QUICK" />
+          </View>
+          <View className="w-[48%]">
+            <PriorityCard label="Normal" value={stats.normal} icon="document-text" iconColor="#2563EB" bgColor="#EFF6FF" subtext="STANDARD" />
+          </View>
+          <View className="w-full">
+            <PriorityCard label="Low" value={stats.low} icon="checkmark-done" iconColor="#64748B" bgColor="#F8FAFC" subtext="BACKLOG" />
+          </View>
+        </View>
 
         <View className="mb-4 px-2 flex-row items-center justify-between">
            <Text className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
@@ -422,10 +432,9 @@ const RaiseTicketContent = () => {
 
 const styles = StyleSheet.create({
   priorityCard: {
-    width: (width - 60) / 2.2, // Fitting better in horizontal scroll
+    width: '100%',
     padding: 20,
     borderRadius: 32,
-    marginHorizontal: 6,
     borderWidth: 1,
     overflow: "hidden",
     elevation: 2,

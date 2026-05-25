@@ -72,6 +72,8 @@ import MyProfile from "../screens/Doctor/MyProfile";
 import SchedulingManagement from "../screens/Doctor/SchedulingManagement";
 import RaiseTicket from "../screens/Doctor/RaiseTicket";
 import AppointmentTracking from "../screens/Doctor/AppointmentTracking";
+import TreatmentPlans from "../screens/Doctor/TreatmentPlans";
+import ReportsAndAnalytics from "../screens/Doctor/ReportsAndAnalytics";
 
 // Admin screens
 import AdminSidebarScreen from "../screens/Admin/AdminsidebarScreen";
@@ -177,6 +179,8 @@ export default function AppNavigator() {
             <Stack.Screen name="SchedulingManagement" component={SchedulingManagement} options={{ headerShown: false }} />
             <Stack.Screen name="DoctorRaiseTicket" component={RaiseTicket} options={{ headerShown: false }} />
             <Stack.Screen name="AppointmentTracking" component={AppointmentTracking} options={{ headerShown: false }} />
+            <Stack.Screen name="TreatmentPlans" component={TreatmentPlans} options={{ headerShown: false }} />
+            <Stack.Screen name="ReportsAndAnalytics" component={ReportsAndAnalytics} options={{ headerShown: false }} />
           </>
         ) : currentUser.role === "nurse" ? (
           <>

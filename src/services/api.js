@@ -61,6 +61,7 @@
     async post(endpoint, data, headers = {}) {
       const url = endpoint.startsWith('http') ? endpoint : `${this.baseURL}${endpoint}`;
       const resolvedHeaders = await this.getHeaders(headers);
+      console.warn(`[API OUTGOING POST] ${url} payload:`, JSON.stringify(data));
       const response = await fetch(url, {
         method: 'POST',
         headers: resolvedHeaders,
@@ -72,6 +73,7 @@
     async put(endpoint, data, headers = {}) {
       const url = endpoint.startsWith('http') ? endpoint : `${this.baseURL}${endpoint}`;
       const resolvedHeaders = await this.getHeaders(headers);
+      console.warn(`[API OUTGOING PUT] ${url} payload:`, JSON.stringify(data));
       const response = await fetch(url, {
         method: 'PUT',
         headers: resolvedHeaders,
@@ -168,14 +170,36 @@
 
       if (!response.ok && response.status !== 304) {
         const detail = responseData?.detail;
-        const nestedMessage =
-          (typeof detail === 'object' && detail?.message) ||
-          (typeof responseData?.error === 'object' && responseData?.error?.message);
+        const errors = responseData?.errors;
+        let nestedMessage = null;
+
+        if (Array.isArray(detail)) {
+          nestedMessage = detail.map(err => {
+            const loc = Array.isArray(err.loc) ? err.loc.join('.') : '';
+            return `${loc}: ${err.msg}`;
+          }).join(', ');
+        } else if (Array.isArray(errors)) {
+          // Handle Express/Joi style errors array
+          nestedMessage = errors.map(err => err.msg || err.message || JSON.stringify(err)).join(', ');
+        } else if (typeof detail === 'object' && detail?.message) {
+          nestedMessage = detail.message;
+        } else if (typeof responseData?.error === 'object' && responseData?.error?.message) {
+          nestedMessage = responseData.error.message;
+        } else if (typeof errors === 'object') {
+          nestedMessage = JSON.stringify(errors);
+        }
         
-        const errorMessage = nestedMessage || responseData?.message || 'API request failed';
-        console.warn(`[API ERROR] ${response.status} on Endpoint: ${response.url} - ${errorMessage}`);
+        const baseMessage = responseData?.message || 'API request failed';
+        const errorMessage = nestedMessage ? `${baseMessage} | ${nestedMessage}` : baseMessage;
         
-        throw new Error(errorMessage);
+        if (response.status !== 404) {
+          console.warn(`[API ERROR] ${response.status} on Endpoint: ${response.url} - ${errorMessage}`);
+          console.warn(`[API RAW PAYLOAD]:`, JSON.stringify(responseData));
+        }
+        
+        const error = new Error(errorMessage);
+        error.response = { status: response.status, data: responseData };
+        throw error;
       }
 
       if (responseData && responseData.success === true && Object.prototype.hasOwnProperty.call(responseData, 'data')) {

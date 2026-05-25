@@ -13,7 +13,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as pharmacyApi from "../../services/pharmacyApi";
 import PharmacyLayout from "./PharmacyLayout";
-
+  
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 // --- COMPONENTS ---
