@@ -51,16 +51,17 @@ const DoctorSidebar = ({ onClose }) => {
 
   const doctorMenu = [
     { id: 'dashboard', label: 'Dashboard', icon: 'grid-outline', screen: 'DoctorDashboard' },
-    { id: 'appointments', label: 'Appointments', icon: 'calendar-outline', screen: 'DoctorAppointments' },
-    { id: 'records', label: 'Patient Records', icon: 'people-outline', screen: 'PatientRecords' },
+    { id: 'appointment-tracking', label: 'Appointment Tracking', icon: 'analytics-outline', screen: 'AppointmentTracking' },
+    { id: 'schedule', label: 'Scheduling', icon: 'time-outline', screen: 'SchedulingManagement' },
+    { id: 'patients', label: 'Patient Records', icon: 'people-outline', screen: 'PatientRecords' },
+    { id: 'treatment-plans', label: 'Treatment Plans', icon: 'document-text-outline', screen: 'TreatmentPlans' },
     { id: 'prescriptions', label: 'Prescriptions', icon: 'medical-outline', screen: 'PrescriptionManagement' },
-    { id: 'lab', label: 'Lab Results', icon: 'flask-outline', screen: 'LabResults' },
+    { id: 'labs', label: 'Lab Results', icon: 'flask-outline', screen: 'LabResults' },
     { id: 'inpatient', label: 'Inpatient Visits', icon: 'bed-outline', screen: 'InpatientVisits' },
-    { id: 'messaging', label: 'Messaging', icon: 'chatbubble-ellipses-outline', screen: 'DoctorMessaging' },
+    { id: 'messages', label: 'Messaging', icon: 'chatbubble-ellipses-outline', screen: 'DoctorMessaging' },
+    { id: 'raise-ticket', label: 'Raise Ticket', icon: 'help-circle-outline', screen: 'DoctorRaiseTicket' },
     { id: 'profile', label: 'My Profile', icon: 'person-outline', screen: 'DoctorProfile' },
-    { id: 'scheduling', label: 'Scheduling', icon: 'time-outline', screen: 'SchedulingManagement' },
-    { id: 'tracking', label: 'Appointment Tracking', icon: 'analytics-outline', screen: 'AppointmentTracking' },
-    { id: 'tickets', label: 'Raise Ticket', icon: 'help-circle-outline', screen: 'DoctorRaiseTicket' },
+    { id: 'reports-analytics', label: 'Reports & Analytics', icon: 'bar-chart-outline', screen: 'ReportsAndAnalytics' },
   ];
 
   const handlePress = (screen) => {

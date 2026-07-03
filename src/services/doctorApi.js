@@ -107,3 +107,207 @@ export const getDoctorPatientClinicalAlerts = (patientRef, activeOnly = true) =>
 export const getDoctorPatientDocuments = (patientRef) => {
   return api.get(`/api/v1/doctor/patients/${patientRef}/documents`);
 };
+
+/**
+ * Doctor Lab Results API Services
+ */
+
+export const getDoctorLabResults = async (filters = {}) => {
+  try {
+    const response = await api.get('/api/v1/doctor/lab-results', { params: filters });
+    return response.data;
+  } catch (error) {
+    // Silently throw so the UI fallback handles it without triggering RedBox
+    throw error;
+  }
+};
+
+export const reviewDoctorLabResult = async (resultId, data) => {
+  try {
+    const response = await api.post(`/api/v1/doctor/lab-results/${resultId}/review`, data);
+    return response.data;
+  } catch (error) {
+    // Silently throw
+    throw error;
+  }
+};
+
+/**
+ * Simple Prescription API Services
+ */
+
+// Medicine search for doctors
+export const searchMedicines = async (query, limit = 20) => {
+  try {
+    const response = await api.get('/api/v1/simple-prescription/doctor/medicines/search', {
+      params: { query, limit }
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error searching medicines:', error);
+    throw error;
+  }
+};
+
+// Create new prescription
+export const createPrescription = async (prescriptionData) => {
+  try {
+    const response = await api.post('/api/v1/simple-prescription/doctor/prescriptions/create', prescriptionData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating prescription:', error);
+    throw error;
+  }
+};
+
+// Get doctor's prescriptions
+export const getDoctorPrescriptions = async (filters = {}) => {
+  try {
+    const response = await api.get('/api/v1/simple-prescription/doctor/prescriptions', {
+      params: filters
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching doctor prescriptions:', error);
+    throw error;
+  }
+};
+
+// Get pharmacist prescriptions
+export const getPharmacistPrescriptions = async (filters = {}) => {
+  try {
+    const response = await api.get('/api/v1/simple-prescription/pharmacist/prescriptions', {
+      params: filters
+    });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching pharmacist prescriptions:', error);
+    throw error;
+  }
+};
+
+// Get patient prescriptions
+export const getPatientPrescriptions = async () => {
+  try {
+    const response = await api.get('/api/v1/simple-prescription/patient/prescriptions');
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching patient prescriptions:', error);
+    throw error;
+  }
+};
+
+// Get prescription details
+export const getPrescriptionDetails = async (prescriptionId) => {
+  try {
+    const response = await api.get(`/api/v1/simple-prescription/prescriptions/${prescriptionId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching prescription details:', error);
+    throw error;
+  }
+};
+
+// Dispense prescription
+export const dispensePrescription = async (prescriptionId, notes = null) => {
+  try {
+    const response = await api.post(`/api/v1/simple-prescription/pharmacist/prescriptions/${prescriptionId}/dispense`, 
+      notes ? { notes } : {}
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error dispensing prescription:', error);
+    throw error;
+  }
+};
+
+// Download prescription PDF
+export const downloadPrescriptionPDF = async (prescriptionId) => {
+  try {
+    const response = await api.get(`/api/v1/simple-prescription/prescriptions/${prescriptionId}/pdf`, {
+      responseType: 'blob'
+    });
+    
+    return response.data;
+  } catch (error) {
+    console.error('Error downloading prescription PDF:', error);
+    throw error;
+  }
+};
+
+/**
+ * Doctor Treatment Plans API Services
+ */
+export const getDoctorTreatmentPlans = async (filters = {}) => {
+  return await api.get('/api/v1/doctor/treatment-plans', { params: filters });
+};
+
+export const getDoctorTreatmentPlanDetails = async (planId) => {
+  return await api.get(`/api/v1/doctor/treatment-plans/${planId}`);
+};
+
+export const getDoctorTreatmentPlanStatus = async (planId) => {
+  return await api.get(`/api/v1/doctor/treatment-plans/${planId}/status`);
+};
+
+export const getDoctorTreatmentPlanOutcome = async (planId) => {
+  return await api.get(`/api/v1/doctor/treatment-plans/${planId}/outcome`);
+};
+
+export const createDoctorTreatmentPlan = async (data) => {
+  return await api.post('/api/v1/doctor/treatment-plans', data);
+};
+
+export const updateDoctorTreatmentPlan = async (planId, data) => {
+  return await api.patch(`/api/v1/doctor/treatment-plans/${planId}`, data);
+};
+
+export const updateDoctorTreatmentPlanProgress = async (planId, data) => {
+  return await api.post(`/api/v1/doctor/treatment-plans/${planId}/progress`, data);
+};
+
+export const recordDoctorTreatmentPlanOutcome = async (planId, data) => {
+  return await api.post(`/api/v1/doctor/treatment-plans/${planId}/outcome`, data);
+};
+
+export const getDoctorTreatmentPlanTemplates = async (filters = {}) => {
+  return await api.get('/api/v1/doctor/treatment-plans/templates', { params: filters });
+};
+
+export const createDoctorTreatmentPlanFromTemplate = async (data) => {
+  return await api.post('/api/v1/doctor/treatment-plans/templates/create', data);
+};
+
+export const getDoctorTreatmentPlanAnalytics = async (filters = {}) => {
+  return await api.get('/api/v1/doctor/treatment-plans/analytics', { params: filters });
+};
+
+export const cleanupDoctorTreatmentPlanDates = async () => {
+  return await api.post('/api/v1/doctor/treatment-plans/cleanup-dates');
+};
+
+/**
+ * Doctor Inpatient Visits API Services
+ */
+export const getDoctorInpatientVisits = async (activeOnly = false) => {
+  return await api.get(`/api/v1/doctor/inpatient-visits?active_only=${activeOnly}`);
+};
+
+export const updateDoctorInpatientVitals = async (admissionId, data) => {
+  return await api.post(`/api/v1/doctor/inpatient-visits/${admissionId}/vitals`, data);
+};
+
+/**
+ * Doctor Messaging API Services
+ */
+export const getDoctorMessages = async ({ limit = 100, unreadOnly = false }) => {
+  return await api.get(`/api/v1/doctor/messages?limit=${limit}&unread_only=${unreadOnly}`);
+};
+
+export const sendDoctorMessage = async (data) => {
+  return await api.post(`/api/v1/doctor/messages/send`, data);
+};
+
+export const markDoctorMessageRead = async ({ source, messageId }) => {
+  return await api.post(`/api/v1/doctor/messages/read`, { source, messageId });
+};
