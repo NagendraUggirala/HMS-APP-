@@ -4,9 +4,11 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, 
   Image, ActivityIndicator, Alert
 } from 'react-native';
-// Assuming you have an api wrapper for React Native
-import { apiFetch } from '../../../../services/apiClient';
-import { DOCTOR_PROFILE, DOCTOR_PROFILE_UPDATE } from '../../../../config/api';
+// Import the React Native API wrapper
+import { api } from '../../services/api';
+
+const DOCTOR_PROFILE = '/api/v1/doctor/profile';
+const DOCTOR_PROFILE_UPDATE = '/api/v1/doctor/profile';
 
 const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1594824436998-d40d9cb115dd?q=80&w=2690&auto=format&fit=crop";
 
@@ -71,9 +73,10 @@ const DoctorProfile = ({ navigation }) => { // using navigation instead of windo
       setLoading(true);
       try {
         // 1. Fetch Profile info
-        const response = await apiFetch(DOCTOR_PROFILE);
-        if (response && response.ok) {
-          const data = await response.json();
+        const profileData = await api.get(DOCTOR_PROFILE);
+        if (profileData) {
+          // If the backend wraps the response in a `data` object, handle it:
+          const data = profileData.data || profileData;
           setProfile(prev => ({
             ...prev,
             name: `${data.first_name || ''} ${data.middle_name || ''} ${data.last_name || ''}`.trim() || 'Not specified',
@@ -117,56 +120,65 @@ const DoctorProfile = ({ navigation }) => { // using navigation instead of windo
         }
 
         // 2. Fetch Dashboard Overview Statistics
-        const overviewRes = await apiFetch('/api/v1/doctor-dashboard/overview');
-        if (overviewRes && overviewRes.ok) {
-          const overviewData = await overviewRes.json();
-          const apiData = overviewData.data || overviewData || {};
-          const statsObj = apiData.statistics || {};
-          setStats({
-            totalPatients: statsObj.total_patients_lifetime || 0,
-            surgeries: statsObj.surgeries || 0,
-            reviews: statsObj.reviews || 0
-          });
+        try {
+          const overviewData = await api.get('/api/v1/doctor-dashboard/overview');
+          if (overviewData) {
+            const apiData = overviewData.data || overviewData || {};
+            const statsObj = apiData.statistics || {};
+            setStats({
+              totalPatients: statsObj.total_patients_lifetime || 0,
+              surgeries: statsObj.surgeries || 0,
+              reviews: statsObj.reviews || 0
+            });
+          }
+        } catch (e) {
+          console.warn("Failed to fetch overview stats", e);
         }
 
         // 3. Fetch Today's Appointments/Patients
-        const appointmentsRes = await apiFetch('/api/v1/doctor-dashboard/appointments/today');
-        if (appointmentsRes && appointmentsRes.ok) {
-          const apptData = await appointmentsRes.json();
-          const appointments = apptData.appointments || apptData.data?.appointments || [];
-          const mappedPatients = appointments.map((apt, idx) => ({
-            id: apt.id || apt._id || idx,
-            time: apt.appointment_time || apt.time || 'N/A',
-            status: apt.status || 'Pending',
-            reason: apt.reason || apt.appointment_reason || 'Routine check up',
-            name: apt.patient_name || apt.patient || 'Unknown Patient',
-            visitType: apt.visitType || (apt.status === 'Urgent' || apt.type === 'Urgent' ? 'urgent' : 'check-up')
-          }));
-          setPatients(mappedPatients);
+        try {
+          const apptData = await api.get('/api/v1/doctor-dashboard/appointments/today');
+          if (apptData) {
+            const appointments = apptData.appointments || apptData.data?.appointments || [];
+            const mappedPatients = appointments.map((apt, idx) => ({
+              id: apt.id || apt._id || idx,
+              time: apt.appointment_time || apt.time || 'N/A',
+              status: apt.status || 'Pending',
+              reason: apt.reason || apt.appointment_reason || 'Routine check up',
+              name: apt.patient_name || apt.patient || 'Unknown Patient',
+              visitType: apt.visitType || (apt.status === 'Urgent' || apt.type === 'Urgent' ? 'urgent' : 'check-up')
+            }));
+            setPatients(mappedPatients);
+          }
+        } catch (e) {
+          console.warn("Failed to fetch appointments", e);
         }
 
         // 4. Fetch Weekly Schedule
-        const scheduleRes = await apiFetch('/api/v1/doctor-management/schedule/weekly');
-        if (scheduleRes && scheduleRes.ok) {
-          const schedData = await scheduleRes.json();
-          const weeklyData = schedData.data || schedData || {};
-          const dailySchedules = weeklyData.daily_schedules || [];
-          if (dailySchedules.length > 0) {
-            const mappedAvailability = dailySchedules.map(day => {
-              const dayName = day.day_name.charAt(0).toUpperCase() + day.day_name.slice(1).toLowerCase();
-              let morningVal = '-';
-              if (day.has_schedule && day.start_time && day.end_time) {
-                morningVal = `${day.start_time} - ${day.end_time}`;
-              }
-              return {
-                day: dayName,
-                morning: morningVal,
-                afternoon: '-',
-                evening: '-'
-              };
-            });
-            setAvailability(mappedAvailability);
+        try {
+          const schedData = await api.get('/api/v1/doctor-management/schedule/weekly');
+          if (schedData) {
+            const weeklyData = schedData.data || schedData || {};
+            const dailySchedules = weeklyData.daily_schedules || [];
+            if (dailySchedules.length > 0) {
+              const mappedAvailability = dailySchedules.map(day => {
+                const dayName = day.day_name.charAt(0).toUpperCase() + day.day_name.slice(1).toLowerCase();
+                let morningVal = '-';
+                if (day.has_schedule && day.start_time && day.end_time) {
+                  morningVal = `${day.start_time} - ${day.end_time}`;
+                }
+                return {
+                  day: dayName,
+                  morning: morningVal,
+                  afternoon: '-',
+                  evening: '-'
+                };
+              });
+              setAvailability(mappedAvailability);
+            }
           }
+        } catch (e) {
+          console.warn("Failed to fetch schedule", e);
         }
       } catch (error) {
         console.error('Error fetching doctor profile dashboard data:', error);
@@ -204,18 +216,9 @@ const DoctorProfile = ({ navigation }) => { // using navigation instead of windo
         if (profile.is_available_for_emergency !== undefined) payloadData.is_available_for_emergency = profile.is_available_for_emergency;
         if (profile.is_accepting_new_patients !== undefined) payloadData.is_accepting_new_patients = profile.is_accepting_new_patients;
 
-        const response = await apiFetch(DOCTOR_PROFILE_UPDATE, {
-          method: 'PATCH',
-          body: JSON.stringify(payloadData),
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        });
+        // The react native api class automatically checks for ok and throws on failure
+        const result = await api.patch(DOCTOR_PROFILE_UPDATE, payloadData);
 
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(result?.detail || result?.message || 'Failed to update profile');
-        }
 
         Alert.alert("Success", "Profile updated successfully!");
       } catch (error) {

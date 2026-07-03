@@ -75,7 +75,7 @@ export function AppProvider({ children }) {
       console.log("[AppContext:Login] AuthData result successfully received.");
       const backendRoles = authData?.user?.roles || [];
       const primaryBackendRole = backendRoles[0];
-      
+       
       // Robust mapping: handle potentially different casing or unexpected variations
       const normalizedRole = primaryBackendRole?.toString().toUpperCase();
       const appRole = BACKEND_ROLE_TO_APP_ROLE[normalizedRole] || BACKEND_ROLE_TO_APP_ROLE[primaryBackendRole];

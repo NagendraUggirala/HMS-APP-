@@ -1,4 +1,5 @@
-  import Constants from 'expo-constants';
+
+import Constants from 'expo-constants';
   import AsyncStorage from '@react-native-async-storage/async-storage';
 
   const extra = Constants.expoConfig?.extra || {};
@@ -104,10 +105,12 @@
     }
 
     async adminStaffLogin(email, password) {
+      await AsyncStorage.removeItem('authToken');
       return this.post('/api/v1/auth/login', { email, password });
     }
 
     async patientLogin(email, password) {
+      await AsyncStorage.removeItem('authToken');
       return this.post('/api/v1/auth/patient/login', { email, password });
     }
 
@@ -123,6 +126,10 @@
 
     async getReceptionistProfile() {
       return this.get('/api/v1/receptionist/profile');
+    }
+
+    async updateReceptionistProfile(data) {
+      return this.put('/api/v1/receptionist/profile', data);
     }
 
     async getNurseProfile() {
@@ -143,6 +150,30 @@
 
     async registerPatient(data) {
       return this.post('/api/v1/receptionist/patients/register', data);
+    }
+
+    async searchPatients(query = '') {
+      return this.get(`/api/v1/receptionist/patients/search${query ? `?query=${encodeURIComponent(query)}` : ''}`);
+    }
+
+    async getPatientProfile(patientRef) {
+      return this.get(`/api/v1/receptionist/patients/profile/${patientRef}`);
+    }
+
+    async updatePatient(patientId, data) {
+      return this.patch(`/api/v1/receptionist/patients/${patientId}`, data);
+    }
+
+    async getPatientDocuments(patientId) {
+      return this.get(`/api/v1/receptionist/patients/${patientId}/documents`);
+    }
+
+    async uploadPatientDocument(formData) {
+      return this.post('/api/v1/receptionist/patients/documents/upload', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
     }
 
     async getAllPatientsDebug() {

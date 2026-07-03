@@ -9,6 +9,7 @@ import {
   Alert,
   RefreshControl,
   Dimensions,
+  TextInput,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import ReceptionistLayout from "./ReceptionistLayout";
@@ -16,20 +17,28 @@ import { api } from "../../services/api";
 
 const { width } = Dimensions.get("window");
 
-const InfoItem = ({ icon, label, value }) => (
+const InfoItem = ({ icon, label, value, isEditing, onChangeText, keyboardType }) => (
   <View className="flex-row items-center mb-5">
     <View className="mr-4 w-5">
       <Ionicons name={icon} size={20} color="#3b82f6" />
     </View>
     <View className="flex-1">
       <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-widest">{label}</Text>
-      <Text className="text-[14px] font-semibold text-slate-700 mt-0.5" numberOfLines={1}>{value || "N/A"}</Text>
+      {isEditing ? (
+        <TextInput 
+          className="border-b border-gray-300 py-1 mt-1 text-[14px] font-semibold text-slate-700"
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType={keyboardType}
+        />
+      ) : (
+        <Text className="text-[14px] font-semibold text-slate-700 mt-0.5" numberOfLines={1}>{value || "N/A"}</Text>
+      )}
     </View>
   </View>
 );
 
-const MetricCard = ({ label, value }) => {
-  // 2-column grid calculation: (Total Width - padding - gap) / 2
+const MetricCard = ({ label, value, isEditing, onChangeText, keyboardType }) => {
   const cardWidth = (width - 32 - 40) / 2; 
   return (
     <View 
@@ -37,7 +46,16 @@ const MetricCard = ({ label, value }) => {
       className="bg-white border border-slate-100 rounded-2xl p-4 mb-4 shadow-sm"
     >
       <Text className="text-[10px] text-gray-400 font-bold uppercase tracking-widest mb-1">{label}</Text>
-      <Text className="text-[15px] font-bold text-slate-800" numberOfLines={1}>{value}</Text>
+      {isEditing ? (
+        <TextInput 
+          className="border-b border-gray-300 py-1 text-[15px] font-bold text-slate-800"
+          value={value != null ? String(value) : ""}
+          onChangeText={onChangeText}
+          keyboardType={keyboardType}
+        />
+      ) : (
+        <Text className="text-[15px] font-bold text-slate-800" numberOfLines={1}>{value}</Text>
+      )}
     </View>
   );
 };
@@ -64,11 +82,15 @@ const MyProfileScreen = () => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({});
+  const [saveLoading, setSaveLoading] = useState(false);
 
   const fetchProfile = async () => {
     try {
       const data = await api.getReceptionistProfile();
       setProfile(data);
+      setFormData(data || {});
     } catch (error) {
       console.error("Error fetching profile:", error);
       Alert.alert("Error", "Failed to load profile details.");
@@ -85,6 +107,27 @@ const MyProfileScreen = () => {
   const onRefresh = () => {
     setRefreshing(true);
     fetchProfile();
+  };
+
+  const handleSave = async () => {
+    setSaveLoading(true);
+    try {
+      const data = await api.updateReceptionistProfile(formData);
+      setProfile(data);
+      setFormData(data || {});
+      setIsEditing(false);
+      Alert.alert("Success", "Profile updated successfully!");
+    } catch (err) {
+      console.error("Save profile error:", err);
+      Alert.alert("Error", `Failed to save profile: ${err.message}`);
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setFormData(profile || {});
+    setIsEditing(false);
   };
 
   if (loading && !refreshing) {
@@ -117,8 +160,27 @@ const MyProfileScreen = () => {
                     className="h-28 w-28 rounded-[24px]"
                   />
                 </View>
-                <Text className="text-2xl font-black text-slate-800 mt-5">{profile?.name || "Nagendra Uggirala"}</Text>
-                <Text className="text-blue-600 font-bold text-[14px] mt-1 text-center">{profile?.designation || "Front Desk Receptionist"}</Text>
+                {isEditing ? (
+                  <>
+                    <TextInput 
+                      className="border-b border-gray-300 text-center text-2xl font-black text-slate-800 mt-5 min-w-[200px]"
+                      value={formData?.name}
+                      onChangeText={(t) => setFormData({...formData, name: t})}
+                      placeholder="Name"
+                    />
+                    <TextInput 
+                      className="border-b border-gray-300 text-center text-blue-600 font-bold text-[14px] mt-2 min-w-[200px]"
+                      value={formData?.designation}
+                      onChangeText={(t) => setFormData({...formData, designation: t})}
+                      placeholder="Designation"
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Text className="text-2xl font-black text-slate-800 mt-5">{profile?.name || "Nagendra Uggirala"}</Text>
+                    <Text className="text-blue-600 font-bold text-[14px] mt-1 text-center">{profile?.designation || "Front Desk Receptionist"}</Text>
+                  </>
+                )}
                 
                 <View className="bg-slate-50 px-5 py-2 rounded-xl mt-3 flex-row items-center">
                   <Text className="text-slate-400 text-[11px] font-black tracking-widest uppercase">{profile?.receptionist_id || "STAFF-ID"}</Text>
@@ -131,21 +193,81 @@ const MyProfileScreen = () => {
               </View>
 
               <View className="border-t border-slate-50 pt-6">
-                <InfoItem icon="mail-outline" label="Email" value={profile?.email} />
-                <InfoItem icon="id-card-outline" label="Employee ID" value={profile?.employee_id} />
-                <InfoItem icon="business-outline" label="Department ID" value={profile?.department_id} />
-                <InfoItem icon="ribbon-outline" label="Designation" value={profile?.designation} />
-                <InfoItem icon="time-outline" label="Current Shift" value={profile?.shift_type} />
-                <InfoItem icon="location-outline" label="Work Area" value={profile?.work_area} />
+                <InfoItem 
+                  icon="mail-outline" 
+                  label="Email" 
+                  value={isEditing ? formData?.email : profile?.email} 
+                  isEditing={isEditing}
+                  onChangeText={(t) => setFormData({...formData, email: t})}
+                  keyboardType="email-address"
+                />
+                <InfoItem 
+                  icon="id-card-outline" 
+                  label="Employee ID" 
+                  value={isEditing ? formData?.employee_id : profile?.employee_id} 
+                  isEditing={isEditing}
+                  onChangeText={(t) => setFormData({...formData, employee_id: t})}
+                />
+                <InfoItem 
+                  icon="business-outline" 
+                  label="Department ID" 
+                  value={isEditing ? formData?.department_id : profile?.department_id} 
+                  isEditing={isEditing}
+                  onChangeText={(t) => setFormData({...formData, department_id: t})}
+                />
+                <InfoItem 
+                  icon="time-outline" 
+                  label="Current Shift" 
+                  value={isEditing ? formData?.shift_type : profile?.shift_type} 
+                  isEditing={isEditing}
+                  onChangeText={(t) => setFormData({...formData, shift_type: t})}
+                />
+                <InfoItem 
+                  icon="location-outline" 
+                  label="Work Area" 
+                  value={isEditing ? formData?.work_area : profile?.work_area} 
+                  isEditing={isEditing}
+                  onChangeText={(t) => setFormData({...formData, work_area: t})}
+                />
               </View>
 
-              <TouchableOpacity 
-                style={{ height: 58 }}
-                className="bg-blue-600 rounded-2xl flex-row justify-center items-center mt-6 active:bg-blue-700 shadow-lg shadow-blue-200"
-              >
-                <Ionicons name="create-outline" size={20} color="white" />
-                <Text className="text-white font-black text-[15px] ml-3 tracking-wide uppercase">Edit Professional Profile</Text>
-              </TouchableOpacity>
+              {isEditing ? (
+                <View className="flex-row justify-between mt-6">
+                  <TouchableOpacity 
+                    style={{ height: 50, width: "48%" }}
+                    className="bg-gray-400 rounded-2xl flex-row justify-center items-center shadow-lg shadow-gray-200"
+                    onPress={handleCancel}
+                    disabled={saveLoading}
+                  >
+                    <Ionicons name="close-circle-outline" size={20} color="white" />
+                    <Text className="text-white font-black text-[15px] ml-2 tracking-wide uppercase">Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity 
+                    style={{ height: 50, width: "48%" }}
+                    className="bg-emerald-500 rounded-2xl flex-row justify-center items-center shadow-lg shadow-emerald-200"
+                    onPress={handleSave}
+                    disabled={saveLoading}
+                  >
+                    {saveLoading ? (
+                      <ActivityIndicator color="white" size="small" />
+                    ) : (
+                      <>
+                        <Ionicons name="checkmark-circle-outline" size={20} color="white" />
+                        <Text className="text-white font-black text-[15px] ml-2 tracking-wide uppercase">Save</Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity 
+                  style={{ height: 58 }}
+                  className="bg-blue-600 rounded-2xl flex-row justify-center items-center mt-6 active:bg-blue-700 shadow-lg shadow-blue-200"
+                  onPress={() => setIsEditing(true)}
+                >
+                  <Ionicons name="create-outline" size={20} color="white" />
+                  <Text className="text-white font-black text-[15px] ml-3 tracking-wide uppercase">Edit Professional Profile</Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Professional Info Section with 2x2 Grid */}
@@ -158,10 +280,31 @@ const MyProfileScreen = () => {
               <View className="bg-white p-5 rounded-t-[32px] space-y-6">
                 {/* Metrics 2x2 Grid */}
                 <View className="flex-row flex-wrap justify-between mt-2">
-                  <MetricCard label="Employee ID" value={profile?.employee_id?.substring(0, 10)} />
-                  <MetricCard label="Experience" value={`${profile?.experience_years || 0} yrs`} />
-                  <MetricCard label="Shift" value={profile?.shift_type} />
-                  <MetricCard label="Employment" value={profile?.employment_type?.replace('_', ' ') || "Full Time"} />
+                  <MetricCard 
+                    label="Employee ID" 
+                    value={isEditing ? formData?.employee_id : profile?.employee_id?.substring(0, 10)} 
+                    isEditing={isEditing}
+                    onChangeText={(t) => setFormData({...formData, employee_id: t})}
+                  />
+                  <MetricCard 
+                    label="Experience" 
+                    value={isEditing ? formData?.experience_years : `${profile?.experience_years || 0} yrs`} 
+                    isEditing={isEditing}
+                    onChangeText={(t) => setFormData({...formData, experience_years: t})}
+                    keyboardType="numeric"
+                  />
+                  <MetricCard 
+                    label="Shift" 
+                    value={isEditing ? formData?.shift_type : profile?.shift_type} 
+                    isEditing={isEditing}
+                    onChangeText={(t) => setFormData({...formData, shift_type: t})}
+                  />
+                  <MetricCard 
+                    label="Employment" 
+                    value={isEditing ? formData?.employment_type : profile?.employment_type?.replace('_', ' ') || "Full Time"} 
+                    isEditing={isEditing}
+                    onChangeText={(t) => setFormData({...formData, employment_type: t})}
+                  />
                 </View>
 
                 {/* Permissions */}
@@ -199,3 +342,4 @@ const MyProfileScreen = () => {
 };
 
 export default MyProfileScreen;
+
